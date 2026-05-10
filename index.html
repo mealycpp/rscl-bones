@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bones in Space · RSCL@CPP</title>
+  <meta name="description" content="How gravity shapes the human skeleton. Designed by Dr. Mohamed El-Hadedy, Director of the Reconfigurable Space Computing Laboratory at California State Polytechnic University, Pomona." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <canvas id="starfield-canvas"></canvas>
+
+  <audio id="bg-music" loop preload="auto">
+    <source src="cosmos-ambient.mp3" type="audio/mpeg" />
+  </audio>
+
+  <div class="music-control">
+    <button class="music-btn" id="music-toggle" aria-label="Play ambient music" title="Play ambient music">
+      <i class="ti ti-music" id="music-icon" aria-hidden="true"></i>
+    </button>
+    <div class="music-panel">
+      <div class="music-info">
+        <div class="music-title">The Limits of the Cosmos</div>
+        <div class="music-artist">Geoff Harvey · ambient</div>
+      </div>
+      <div class="music-volume">
+        <i class="ti ti-volume" aria-hidden="true"></i>
+        <input type="range" id="music-volume" min="0" max="100" value="35" aria-label="Music volume" />
+      </div>
+    </div>
+  </div>
+
+  <div class="page">
+
+    <header class="header">
+      <div class="seal-container">
+        <svg class="seal" viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <radialGradient id="sealOuterBg"><stop offset="0%" stop-color="#0a2a4a"/><stop offset="100%" stop-color="#020811"/></radialGradient>
+            <radialGradient id="sealCoreBg"><stop offset="0%" stop-color="#0d3560"/><stop offset="100%" stop-color="#041830"/></radialGradient>
+            <path id="sealTopArc" d="M 11,65 A 54,54 0 0,1 119,65" fill="none"/>
+            <path id="sealBotArc" d="M 7,65 A 58,58 0 0,0 123,65" fill="none"/>
+          </defs>
+          <circle cx="65" cy="65" r="63" fill="url(#sealOuterBg)" stroke="rgba(0,200,255,0.65)" stroke-width="1.5"/>
+          <circle class="seal-rotating-ring" cx="65" cy="65" r="57" fill="none" stroke="rgba(0,200,255,0.2)" stroke-width="0.8" stroke-dasharray="3 4">
+            <animateTransform attributeName="transform" type="rotate" from="0 65 65" to="360 65 65" dur="40s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="65" cy="65" r="51" fill="none" stroke="rgba(0,200,255,0.4)" stroke-width="1"/>
+          <circle class="seal-pulse-ring" cx="65" cy="65" r="37" fill="url(#sealCoreBg)" stroke="rgba(0,200,255,0.5)" stroke-width="1"/>
+
+          <text font-family="'IBM Plex Mono', monospace" font-size="6.2" font-weight="600" fill="#c8dff0" letter-spacing="0.6">
+            <textPath href="#sealTopArc" startOffset="50%" text-anchor="middle">RECONFIGURABLE SPACE COMPUTING LAB</textPath>
+          </text>
+          <text font-family="'IBM Plex Mono', monospace" font-size="5.8" font-weight="600" fill="#c8dff0" letter-spacing="1.2">
+            <textPath href="#sealBotArc" startOffset="50%" text-anchor="middle">CAL POLY POMONA</textPath>
+          </text>
+
+          <rect class="seal-chip" x="55" y="55" width="20" height="20" rx="2.5" fill="rgba(0,200,255,0.1)" stroke="rgba(0,200,255,0.7)" stroke-width="1"/>
+          <line x1="55" y1="61.67" x2="75" y2="61.67" stroke="rgba(0,200,255,0.25)" stroke-width="0.5"/>
+          <line x1="55" y1="68.33" x2="75" y2="68.33" stroke="rgba(0,200,255,0.25)" stroke-width="0.5"/>
+          <line x1="61.67" y1="55" x2="61.67" y2="75" stroke="rgba(0,200,255,0.25)" stroke-width="0.5"/>
+          <line x1="68.33" y1="55" x2="68.33" y2="75" stroke="rgba(0,200,255,0.25)" stroke-width="0.5"/>
+          <g stroke="rgba(0,200,255,0.6)" stroke-width="0.8">
+            <line x1="55" y1="59.5" x2="51.5" y2="59.5"/><line x1="75" y1="59.5" x2="78.5" y2="59.5"/>
+            <line x1="59.5" y1="55" x2="59.5" y2="51.5"/><line x1="59.5" y1="75" x2="59.5" y2="78.5"/>
+            <line x1="55" y1="65" x2="51.5" y2="65"/><line x1="75" y1="65" x2="78.5" y2="65"/>
+            <line x1="65" y1="55" x2="65" y2="51.5"/><line x1="65" y1="75" x2="65" y2="78.5"/>
+            <line x1="55" y1="70.5" x2="51.5" y2="70.5"/><line x1="75" y1="70.5" x2="78.5" y2="70.5"/>
+            <line x1="70.5" y1="55" x2="70.5" y2="51.5"/><line x1="70.5" y1="75" x2="70.5" y2="78.5"/>
+          </g>
+
+          <g class="seal-satellite-orbit">
+            <animateTransform attributeName="transform" type="rotate" from="0 65 65" to="-360 65 65" dur="8s" repeatCount="indefinite"/>
+            <circle cx="65" cy="65" r="21" fill="none" stroke="rgba(0,200,255,0.15)" stroke-width="0.8" stroke-dasharray="2 3"/>
+            <circle cx="81.09" cy="51.5" r="2.5" fill="#00c8ff" opacity="0.85"/>
+          </g>
+
+          <text x="65" y="84" text-anchor="middle" dominant-baseline="middle" font-family="'IBM Plex Mono', monospace" font-size="6.5" font-weight="700" fill="rgba(0,200,255,0.92)" letter-spacing="0.3">RSCL@CPP</text>
+
+          <circle class="seal-star seal-star-1" cx="65" cy="2" r="2.2" fill="#00c8ff" opacity="0.85"/>
+          <circle class="seal-star seal-star-2" cx="128" cy="65" r="2.2" fill="#00c8ff" opacity="0.85"/>
+          <circle class="seal-star seal-star-3" cx="65" cy="128" r="2.2" fill="#00c8ff" opacity="0.85"/>
+          <circle class="seal-star seal-star-4" cx="2" cy="65" r="2.2" fill="#00c8ff" opacity="0.85"/>
+        </svg>
+      </div>
+
+      <div class="kicker">Reconfigurable Space Computing Lab · Cal Poly Pomona</div>
+      <h1 class="hero-title">BONES IN SPACE</h1>
+      <h2 class="hero-sub">SIMULATOR</h2>
+      <p class="hero-tagline">How gravity shapes the human skeleton — across worlds, across time.</p>
+
+      <div class="credit">
+        <div class="credit-label">DESIGNED BY</div>
+        <div class="credit-name">Dr. Mohamed El-Hadedy</div>
+        <div class="credit-title">Director of the Reconfigurable Space Computing Laboratory<br/>California State Polytechnic University, Pomona</div>
+      </div>
+    </header>
+
+    <div class="step">
+      <div class="step-head">
+        <div class="step-num">1</div>
+        <div class="step-label">THE MECHANISM</div>
+      </div>
+      <h3 class="step-title">Bone is living, responsive tissue</h3>
+      <p class="step-lede">Bone constantly remodels itself in response to mechanical loads — Wolff's Law. Two cell types drive the balance, and microgravity tips it toward breakdown.</p>
+
+      <div class="cell-pair">
+        <div class="cell-card cell-build">
+          <div class="cell-head"><i class="ti ti-arrow-up-right"></i> OSTEOBLASTS</div>
+          <div class="cell-role">Builders</div>
+          <p>Synthesize new bone matrix. Activated by mechanical loading. Rise slowly in flight (~7%/month formation marker increase).</p>
+        </div>
+        <div class="cell-card cell-resorb">
+          <div class="cell-head"><i class="ti ti-arrow-down-right"></i> OSTEOCLASTS</div>
+          <div class="cell-role">Resorbers</div>
+          <p>Break down bone tissue. Multinucleated. In microgravity, resorption markers plateau at +113% within ~11 days.</p>
+        </div>
+      </div>
+
+      <div class="quote">
+        "Spaceflight-related changes in bone density depend on the position of the skeletal-site relative to the gravitational vector."
+        <cite>— Stavnichuk et al., npj Microgravity 6:13 (2020)</cite>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-head">
+        <div class="step-num">2</div>
+        <div class="step-label">THE EVIDENCE</div>
+      </div>
+      <h3 class="step-title">Trabecular bone thins in microgravity</h3>
+      <p class="step-lede">Drag the slider to advance time on the ISS at ~0g. Watch the internal trabecular network thin out — same skeleton, but losing scaffolding. Pooled BMD data from 148 astronauts (Stavnichuk 2020).</p>
+
+      <div class="evidence-stage">
+        <div class="evidence-bone-wrap">
+          <div class="evidence-bone-tag" id="ev-tag">EARTH · 1g · pre-flight</div>
+          <svg class="evidence-bone" id="evidence-bone-svg" viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="evShell" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FFF4E0"/><stop offset="100%" stop-color="#D9C49A"/>
+              </linearGradient>
+            </defs>
+            <ellipse class="ev-outer-shell" cx="100" cy="140" rx="70" ry="125" fill="url(#evShell)" stroke="#8B6E48" stroke-width="3"/>
+            <ellipse class="ev-marrow" cx="100" cy="140" rx="55" ry="110" fill="#1a1410"/>
+            <g class="ev-struts" stroke="#E8D4A8" stroke-width="1.4" stroke-linecap="round" fill="none">
+              <line data-strut="1" x1="60" y1="60" x2="85" y2="80"/>
+              <line data-strut="2" x1="85" y1="80" x2="115" y2="65"/>
+              <line data-strut="3" x1="115" y1="65" x2="140" y2="85"/>
+              <line data-strut="4" x1="60" y1="60" x2="75" y2="100"/>
+              <line data-strut="5" x1="75" y1="100" x2="105" y2="105"/>
+              <line data-strut="6" x1="105" y1="105" x2="140" y2="85"/>
+              <line data-strut="7" x1="105" y1="105" x2="120" y2="135"/>
+              <line data-strut="8" x1="75" y1="100" x2="65" y2="135"/>
+              <line data-strut="9" x1="65" y1="135" x2="90" y2="140"/>
+              <line data-strut="10" x1="90" y1="140" x2="120" y2="135"/>
+              <line data-strut="11" x1="90" y1="140" x2="105" y2="175"/>
+              <line data-strut="12" x1="65" y1="135" x2="80" y2="170"/>
+              <line data-strut="13" x1="120" y1="135" x2="135" y2="175"/>
+              <line data-strut="14" x1="80" y1="170" x2="105" y2="175"/>
+              <line data-strut="15" x1="105" y1="175" x2="135" y2="175"/>
+              <line data-strut="16" x1="80" y1="170" x2="70" y2="205"/>
+              <line data-strut="17" x1="135" y1="175" x2="125" y2="205"/>
+              <line data-strut="18" x1="70" y1="205" x2="100" y2="210"/>
+              <line data-strut="19" x1="100" y1="210" x2="125" y2="205"/>
+              <line data-strut="20" x1="100" y1="210" x2="90" y2="240"/>
+              <line data-strut="21" x1="70" y1="205" x2="85" y2="235"/>
+              <line data-strut="22" x1="125" y1="205" x2="115" y2="235"/>
+              <line data-strut="23" x1="85" y1="235" x2="105" y2="240"/>
+              <line data-strut="24" x1="105" y1="240" x2="115" y2="235"/>
+            </g>
+            <g class="ev-nodes" fill="#FFF4E0">
+              <circle data-node="1" cx="60" cy="60" r="2"/>
+              <circle data-node="2" cx="85" cy="80" r="2"/>
+              <circle data-node="3" cx="115" cy="65" r="2"/>
+              <circle data-node="4" cx="140" cy="85" r="2"/>
+              <circle data-node="5" cx="75" cy="100" r="2"/>
+              <circle data-node="6" cx="105" cy="105" r="2"/>
+              <circle data-node="7" cx="65" cy="135" r="2"/>
+              <circle data-node="8" cx="90" cy="140" r="2"/>
+              <circle data-node="9" cx="120" cy="135" r="2"/>
+              <circle data-node="10" cx="80" cy="170" r="2"/>
+              <circle data-node="11" cx="105" cy="175" r="2"/>
+              <circle data-node="12" cx="135" cy="175" r="2"/>
+              <circle data-node="13" cx="70" cy="205" r="2"/>
+              <circle data-node="14" cx="100" cy="210" r="2"/>
+              <circle data-node="15" cx="125" cy="205" r="2"/>
+              <circle data-node="16" cx="85" cy="235" r="2"/>
+              <circle data-node="17" cx="105" cy="240" r="2"/>
+              <circle data-node="18" cx="115" cy="235" r="2"/>
+            </g>
+          </svg>
+          <div class="evidence-readout">
+            <div class="evidence-bmd" id="ev-bmd">100<span>%</span></div>
+            <div class="evidence-bmd-label">LOWER-LIMB BMD</div>
+            <div class="evidence-delta" id="ev-delta">baseline</div>
+          </div>
+        </div>
+
+        <div class="evidence-controls">
+          <div class="evidence-time-row">
+            <label>TIME IN MICROGRAVITY</label>
+            <span class="readout" id="ev-time-out">0 mo</span>
+          </div>
+          <input type="range" id="ev-time" min="0" max="6" step="0.1" value="0" />
+          <div class="evidence-time-marks">
+            <span>Pre-flight</span><span>1mo</span><span>2mo</span><span>3mo</span><span>4mo</span><span>5mo</span><span>6mo (full ISS)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric"><div class="metric-label">LUMBAR SPINE &amp; PELVIS</div><div class="metric-num metric-bad">−6.2%</div><div class="metric-cite">CI [−6.7, −5.6]</div></div>
+        <div class="metric"><div class="metric-label">LOWER LIMBS</div><div class="metric-num metric-bad">−5.4%</div><div class="metric-cite">CI [−6.0, −4.9]</div></div>
+        <div class="metric"><div class="metric-label">SKULL (FLUID SHIFT)</div><div class="metric-num metric-good">+2.2%</div><div class="metric-cite">CI [+1.1, +3.3]</div></div>
+        <div class="metric"><div class="metric-label">PER MONTH, LOWER LIMBS</div><div class="metric-num metric-bad">−0.8%</div><div class="metric-cite">CI [−1.1, −0.5]</div></div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-head">
+        <div class="step-num">3</div>
+        <div class="step-label">ACROSS WORLDS</div>
+      </div>
+      <h3 class="step-title">What we know by environment</h3>
+      <p class="step-lede">Click a world to load its gravity into the live simulator below. Microgravity is well-studied; partial gravity is mostly a research gap.</p>
+
+      <div class="worlds">
+        <button type="button" class="world world-clickable" data-world="earth">
+          <div class="world-planet planet-earth"></div>
+          <div class="world-name">EARTH</div>
+          <div class="world-g">1.00 g</div>
+          <div class="world-badge measured"><i class="ti ti-circle-check"></i> MEASURED</div>
+          <p>Skeleton in equilibrium. Decades of clinical reference data establish baseline BMD by age and sex.</p>
+          <div class="world-cta"><i class="ti ti-arrow-down"></i> LOAD INTO SIMULATOR</div>
+        </button>
+        <button type="button" class="world world-clickable" data-world="iss">
+          <div class="world-iss"><i class="ti ti-satellite"></i></div>
+          <div class="world-name">ISS</div>
+          <div class="world-g">~0 g</div>
+          <div class="world-badge measured"><i class="ti ti-circle-check"></i> MEASURED</div>
+          <p>~0.8% lower-limb loss per month. Pooled BMD data from 148 astronauts (Stavnichuk 2020).</p>
+          <div class="world-cta"><i class="ti ti-arrow-down"></i> LOAD INTO SIMULATOR</div>
+        </button>
+        <button type="button" class="world world-clickable" data-world="mars">
+          <div class="world-planet planet-mars"></div>
+          <div class="world-name">MARS</div>
+          <div class="world-g">0.38 g</div>
+          <div class="world-badge unknown"><i class="ti ti-help"></i> NO HUMAN DATA</div>
+          <p>Predicted insufficient to maintain bone (Richter 2017). No human has stayed in Martian gravity.</p>
+          <div class="world-cta"><i class="ti ti-arrow-down"></i> LOAD INTO SIMULATOR</div>
+        </button>
+        <button type="button" class="world world-clickable" data-world="moon">
+          <div class="world-planet planet-moon"></div>
+          <div class="world-name">MOON</div>
+          <div class="world-g">0.16 g</div>
+          <div class="world-badge unknown"><i class="ti ti-help"></i> APOLLO &lt; 3 DAYS</div>
+          <p>No long-duration human data. Apollo stays were too brief. Artemis &amp; Gateway will provide first data.</p>
+          <div class="world-cta"><i class="ti ti-arrow-down"></i> LOAD INTO SIMULATOR</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="step-bridge">
+      <div class="step-bridge-line"></div>
+      <div class="step-bridge-label">
+        <i class="ti ti-arrow-down"></i>
+        <span>YOUR SELECTION FEEDS THE SIMULATOR BELOW</span>
+        <i class="ti ti-arrow-down"></i>
+      </div>
+      <div class="step-bridge-line"></div>
+    </div>
+
+    <div class="step" id="simulator">
+      <div class="step-head">
+        <div class="step-num">4</div>
+        <div class="step-label">LIVE SIMULATOR</div>
+      </div>
+
+      <div class="sim-status-banner" id="sim-status">
+        <i class="ti ti-info-circle"></i>
+        <span id="sim-status-text">No world loaded yet — pick one above, or use the controls below directly.</span>
+      </div>
+
+      <h3 class="step-title">Watch your bone cells respond</h3>
+      <p class="step-lede">Adjust gravity and time. Osteoblasts (green) build, osteoclasts (pink) resorb, freed minerals drift away.</p>
+
+      <div class="presets">
+        <button class="preset" data-preset="iss"><i class="ti ti-satellite"></i> ISS · 0g</button>
+        <button class="preset" data-preset="moon"><i class="ti ti-moon"></i> Moon · 0.16g</button>
+        <button class="preset" data-preset="mars"><i class="ti ti-planet"></i> Mars · 0.38g</button>
+        <button class="preset" data-preset="earth"><i class="ti ti-world"></i> Earth · 1g</button>
+      </div>
+
+      <div class="controls">
+        <div class="control-row">
+          <label>GRAVITY</label>
+          <input type="range" id="gravity" min="0" max="1.5" step="0.01" value="0" />
+          <span class="readout" id="gravity-out">0.00 g</span>
+        </div>
+        <div class="control-row">
+          <label>TIME</label>
+          <input type="range" id="time" min="0" max="24" step="1" value="0" />
+          <span class="readout" id="time-out">0 mo</span>
+        </div>
+        <div class="control-buttons">
+          <button id="play-btn" class="btn-play"><i class="ti ti-player-play"></i><span>PLAY 24 MO</span></button>
+          <button id="reset-btn" class="btn-reset"><i class="ti ti-refresh"></i><span>RESET</span></button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <div class="legend">
+          <span><span class="dot dot-build"></span> Osteoblasts (build)</span>
+          <span><span class="dot dot-resorb"></span> Osteoclasts (resorb)</span>
+          <span><span class="dot dot-mineral"></span> Released minerals</span>
+        </div>
+        <canvas id="bone-canvas" width="900" height="340"></canvas>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric"><div class="metric-label">RESORPTION RATE</div><div class="metric-num metric-bad" id="resorp-out">100%</div><div class="metric-cite">% pre-flight · Stavnichuk 2020</div></div>
+        <div class="metric"><div class="metric-label">FORMATION RATE</div><div class="metric-num metric-good" id="form-out">100%</div><div class="metric-cite">% pre-flight · Stavnichuk 2020</div></div>
+        <div class="metric"><div class="metric-label">LOWER-LIMB BMD CHANGE</div><div class="metric-num" id="bmd-out">0.0%</div><div class="metric-cite">computed from −0.8%/mo at 0g</div></div>
+      </div>
+    </div>
+
+    <div class="step age-step">
+      <div class="step-head">
+        <div class="step-num">5</div>
+        <div class="step-label">BIOLOGICAL BONE AGE ESTIMATOR</div>
+      </div>
+
+      <div class="age-row">
+        <div class="age-input-block">
+          <div class="age-input-label">CHRONOLOGICAL AGE</div>
+          <div class="age-input-row">
+            <input type="range" id="chrono-age" min="20" max="60" step="1" value="35" />
+            <span id="chrono-out">35</span>
+          </div>
+        </div>
+        <div class="age-arrow"><i class="ti ti-arrow-right"></i></div>
+        <div class="age-output">
+          <div class="age-output-label">BIOLOGICAL BONE AGE</div>
+          <div class="age-output-num" id="bio-age-out">35</div>
+          <div class="age-output-delta" id="bio-age-delta">no aging acceleration</div>
+        </div>
+      </div>
+
+      <div class="age-foot">
+        Based on 0.5–1%/yr age-related BMD decline (Berger 2008, Daly 2013); ISS 6 mo loss ≈ ~5–10 yr aging (Gabel 2022).
+        <em>Educational analogy — not a forensic measurement.</em>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-head">
+        <div class="step-num">6</div>
+        <div class="step-label">PRIMARY SOURCES</div>
+      </div>
+
+      <div class="sources">
+        <a href="https://www.nature.com/articles/s41526-020-0103-2" target="_blank" rel="noopener" class="source">
+          <div class="source-meta">npj Microgravity · 2020</div>
+          <div class="source-title">A systematic review and meta-analysis of bone loss in space travelers</div>
+          <div class="source-authors">Stavnichuk, Mikolajewicz, Corlett, Morris, Komarova</div>
+          <div class="source-doi">DOI: 10.1038/s41526-020-0103-2 <i class="ti ti-external-link"></i></div>
+        </a>
+        <a href="https://www.nature.com/articles/s41598-022-13461-1" target="_blank" rel="noopener" class="source">
+          <div class="source-meta">Scientific Reports · 2022</div>
+          <div class="source-title">Incomplete recovery of bone strength and trabecular microarchitecture at the distal tibia 1 year after return from long duration spaceflight</div>
+          <div class="source-authors">Gabel, Liphardt, Hulme, Heer, Zwart, Sibonga, Smith, Boyd</div>
+          <div class="source-doi">DOI: 10.1038/s41598-022-13461-1 <i class="ti ti-external-link"></i></div>
+        </a>
+        <a href="https://www.frontiersin.org/articles/10.3389/fphys.2017.00583/full" target="_blank" rel="noopener" class="source">
+          <div class="source-meta">Frontiers in Physiology · 2017</div>
+          <div class="source-title">Human Biomechanical and Cardiopulmonary Responses to Partial Gravity</div>
+          <div class="source-authors">Richter, Braunstein, Winnard, Nasser, Weber</div>
+          <div class="source-doi">DOI: 10.3389/fphys.2017.00583 <i class="ti ti-external-link"></i></div>
+        </a>
+        <a href="https://www.cmaj.ca/content/178/13/1660" target="_blank" rel="noopener" class="source">
+          <div class="source-meta">CMAJ · 2008</div>
+          <div class="source-title">Change in bone mineral density as a function of age in women and men</div>
+          <div class="source-authors">Berger, Langsetmo, Joseph, et al.</div>
+          <div class="source-doi">DOI: 10.1503/cmaj.071416 <i class="ti ti-external-link"></i></div>
+        </a>
+        <a href="https://www.nasa.gov/missions/station/iss-research/astronaut-exercise/" target="_blank" rel="noopener" class="source">
+          <div class="source-meta">NASA · Human Research Program</div>
+          <div class="source-title">Astronaut Exercise on the International Space Station</div>
+          <div class="source-authors">NASA Johnson Space Center</div>
+          <div class="source-doi">nasa.gov/missions/station <i class="ti ti-external-link"></i></div>
+        </a>
+      </div>
+    </div>
+
+    <footer class="footer">
+      RSCL@CPP · BONES IN SPACE · t_loss = ratePerMonth × months · Stavnichuk 2020 base rate −0.8%/mo at 0g<br/>
+      <span class="footer-credit">Designed by Dr. Mohamed El-Hadedy · Director, RSCL@CPP · <a href="https://mealycpp.github.io/rscl-simulator/" target="_blank" rel="noopener">RSCL Simulator <i class="ti ti-external-link"></i></a></span>
+    </footer>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
