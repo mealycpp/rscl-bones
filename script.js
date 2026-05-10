@@ -362,11 +362,24 @@
   }
 
   let playInterval = null;
+  // Default target duration if nothing is loaded; updated whenever Step 3 or a preset sets the time.
+  let playTargetMonths = 24;
+
   function setPlayLabel(playing) {
     playBtn.innerHTML = playing
       ? '<i class="ti ti-player-pause"></i><span>PAUSE</span>'
-      : '<i class="ti ti-player-play"></i><span>PLAY 24 MO</span>';
+      : '<i class="ti ti-player-play"></i><span>PLAY ' + playTargetMonths + ' MO</span>';
     playBtn.classList.toggle('playing', playing);
+  }
+
+  // Whenever the user (or Step 3, or a preset) changes the time slider's value
+  // outside of the PLAY animation, treat that new value as the new target duration.
+  function syncPlayTarget() {
+    const t = parseInt(timeEl.value, 10);
+    if (!isNaN(t) && t > 0) {
+      playTargetMonths = t;
+      if (!playInterval) setPlayLabel(false);  // refresh the button label
+    }
   }
 
   function play() {
@@ -374,11 +387,13 @@
       clearInterval(playInterval); playInterval = null;
       setPlayLabel(false); return;
     }
+    // playTargetMonths was set by the most recent slider/preset/planet interaction
+    const target = Math.max(1, playTargetMonths);
     setPlayLabel(true);
     timeEl.value = 0; update();
     playInterval = setInterval(() => {
       const t = parseInt(timeEl.value, 10);
-      if (t >= 24) { clearInterval(playInterval); playInterval = null; setPlayLabel(false); return; }
+      if (t >= target) { clearInterval(playInterval); playInterval = null; setPlayLabel(false); return; }
       timeEl.value = t + 1; update();
     }, 600);
   }
@@ -394,7 +409,10 @@
     const presets = { iss: { g: 0, t: 6 }, moon: { g: 0.16, t: 12 }, mars: { g: 0.38, t: 18 }, earth: { g: 1.0, t: 12 } };
     const p = presets[preset];
     if (!p) return;
-    gravityEl.value = p.g; timeEl.value = p.t; update();
+    gravityEl.value = p.g; timeEl.value = p.t;
+    playTargetMonths = p.t;  // keep button label in sync
+    setPlayLabel(false);
+    update();
   }
 
   // Helper: trigger music whenever the user actually engages with the simulator.
@@ -403,7 +421,7 @@
   }
 
   gravityEl.addEventListener('input', () => { triggerMusic(); update(); });
-  timeEl.addEventListener('input', () => { triggerMusic(); update(); });
+  timeEl.addEventListener('input', () => { triggerMusic(); update(); syncPlayTarget(); });
   chronoEl.addEventListener('input', () => { triggerMusic(); update(); });
   playBtn.addEventListener('click', () => { triggerMusic(); play(); });
   resetBtn.addEventListener('click', reset);  // reset doesn't need music — user might be quieting things
@@ -413,6 +431,8 @@
   });
 
   spawnCells(0);
+  syncPlayTarget();   // pick up the initial time slider value (so button shows correct months)
+  setPlayLabel(false);
   update();
   draw();
 })();
@@ -639,13 +659,20 @@
   });
 
   // ---- Saved preferences ----
+  // We persist VOLUME (so user's volume choice survives reloads), but we DO NOT persist
+  // pause state. A pause click only affects the current session — the next page load
+  // starts fresh and music auto-plays on first interaction. This avoids the trap where
+  // a single pause click silently disables music on every future visit.
   let storedVol = 35;
-  let userExplicitlyPaused = false;
   try {
     const v = localStorage.getItem('rscl-music-volume');
     if (v !== null) storedVol = parseInt(v, 10);
-    userExplicitlyPaused = localStorage.getItem('rscl-music-paused-by-user') === '1';
   } catch (e) {}
+
+  // Clear any old paused-by-user flag from previous versions of this code that did persist it.
+  try { localStorage.removeItem('rscl-music-paused-by-user'); } catch (e) {}
+
+  let pausedThisSession = false;  // session-only, not persisted
 
   audio.volume = storedVol / 100;
   volume.value = storedVol;
@@ -660,16 +687,12 @@
     try { localStorage.setItem('rscl-music-volume', String(Math.round(audio.volume * 100))); } catch (e) {}
   }
 
-  function persistPauseState(paused) {
-    try { localStorage.setItem('rscl-music-paused-by-user', paused ? '1' : '0'); } catch (e) {}
-  }
-
   // ---- Manual toggle (the music button itself) ----
   btn.addEventListener('click', () => {
     if (audio.paused) {
       audio.play().then(() => {
         setIcon(true);
-        persistPauseState(false);
+        pausedThisSession = false;
         showInfo('Now playing: The Limits of the Cosmos · Geoff Harvey');
       }).catch(err => {
         showError('Browser refused to play: ' + err.message + '<br><br>Try refreshing the page.');
@@ -677,7 +700,7 @@
     } else {
       audio.pause();
       setIcon(false);
-      persistPauseState(true);
+      pausedThisSession = true;
     }
   });
 
@@ -690,21 +713,18 @@
   // Returns true if music started or was already playing; false if blocked or user-paused.
   let started = false;
   window.startMusicIfWanted = function() {
-    if (started) return true;            // already playing — nothing to do
-    if (!audio.paused) { started = true; return true; }  // already playing somehow
-    if (userExplicitlyPaused) {
-      // Respect a prior explicit pause — don't override it.
-      started = true;
+    if (!audio.paused) { return true; }      // already playing
+    if (pausedThisSession) {                  // user clicked pause in THIS session — respect it
       return false;
     }
-    started = true;
+    const wasFirstStart = !started;
     audio.play().then(() => {
+      started = true;
       setIcon(true);
-      showInfo('♪ Now playing — The Limits of the Cosmos by Geoff Harvey');
+      if (wasFirstStart) showInfo('♪ Now playing — The Limits of the Cosmos by Geoff Harvey');
     }).catch(err => {
       console.warn('[music] Auto-start blocked:', err);
       setIcon(false);
-      started = false;  // reset so the next interaction can try again
     });
     return true;
   };

@@ -8,6 +8,26 @@
 
 ---
 
+## Demo
+
+https://github.com/mealycpp/rscl-bones/raw/main/demo.mp4
+
+*(3-minute scientific walkthrough with ambient music — "The Limits of the Cosmos" by Geoff Harvey)*
+
+The video covers each peer-reviewed paper individually with animated visualizations:
+
+- **Stavnichuk 2020** — regional BMD bar chart (skull +2.2%, lumbar/pelvis −6.2%, lower limbs −5.4%, n=148 astronauts) and resorption-marker plateau curve (+113% in 11 days)
+- **Gabel 2022** — 17 astronaut figures showing 9 of 17 with incomplete tibia BMD recovery at 1 year
+- **Richter 2017** — gravity scale visualization with 0.4g threshold, predicting Mars/Moon partial gravity insufficient
+- **Berger 2008 + Daly 2013** — aging-equivalence curve showing 6 months ISS ≈ 7 years natural skeletal aging
+- **NASA HRP** — countermeasure clock showing 2 hr/day exercise allocation (ARED, T2, CEVIS) and persistent BMD loss despite this
+
+If the video doesn't load in your viewer, here's the silent GIF version (3 min loop):
+
+![Bones in Space — interactive demo](demo.gif)
+
+**Live site:** [https://mealycpp.github.io/rscl-bones/](https://mealycpp.github.io/rscl-bones/)
+
 ## What this is
 
 A single-page interactive website that explains, with peer-reviewed sources, how microgravity and partial gravity affect bone density in humans. Features:
